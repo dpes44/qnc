@@ -11,16 +11,19 @@ export function CampaignDetail({
   campaign,
   theatres,
   showCompany,
+  backHref,
 }: {
   campaign: Campaign;
   theatres: Awaited<ReturnType<typeof listTheatres>>;
   showCompany?: boolean;
+  backHref: string;
 }) {
   return (
     // data-wide: this page uses the full screen width (see AppShell).
     <div data-wide className="space-y-5">
       <PageHeader
         title={campaign.name}
+        backHref={backHref}
         description={
           <>
             {showCompany && <span className="font-medium text-foreground">{campaign.companyName} · </span>}

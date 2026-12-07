@@ -11,7 +11,7 @@ export default async function NewCampaignPage() {
   const theatres = await listTheatres();
   return (
     <>
-      <PageHeader title="New campaign" description="Theatres see the campaign as soon as you create it." />
+      <PageHeader title="New campaign" backHref="/app/company" description="Theatres see the campaign as soon as you create it." />
       <NewCampaignForm theatres={theatres} />
     </>
   );

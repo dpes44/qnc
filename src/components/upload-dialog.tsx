@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Camera, FileVideo, Loader2, RotateCcw, Square, Trash2, Upload } from "lucide-react";
 import type { DayInfo } from "@/lib/proof-status";
 import { completeProofUpload, deleteProof, startProofUpload } from "@/app/app/theatre/actions";
-import { compressVideo, shouldCompress, MAX_SECONDS as MAX_KEPT_SECONDS, type CompressJob } from "@/lib/compress-video";
+import { compressVideo, shouldCompress, type CompressJob } from "@/lib/compress-video";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -348,14 +348,6 @@ export function UploadDialog({
 
             {step === "start" && (!hasProof || replacing) && (
               <div className="grid gap-3">
-                <p className="text-sm text-muted-foreground">
-                  Record about {MAX_SECONDS} seconds showing the ad playing on the screen. Recording stops by itself at{" "}
-                  {MAX_SECONDS} seconds.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Videos are shrunk on your phone before uploading (sound removed, first {MAX_KEPT_SECONDS} seconds kept), so
-                  they upload quickly even on mobile data.
-                </p>
                 <Button size="lg" className="h-12" onClick={startRecording}>
                   <Camera /> Record video
                 </Button>

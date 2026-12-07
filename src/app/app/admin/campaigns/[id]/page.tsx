@@ -10,5 +10,5 @@ export default async function AdminCampaignPage({ params }: PageProps<"/app/admi
   if (!z.uuid().safeParse(id).success) notFound();
   const [campaign, theatres] = await Promise.all([getCampaign(id, user), listTheatres()]);
   if (!campaign) notFound();
-  return <CampaignDetail campaign={campaign} theatres={theatres} showCompany />;
+  return <CampaignDetail campaign={campaign} theatres={theatres} showCompany backHref="/app/admin/campaigns" />;
 }

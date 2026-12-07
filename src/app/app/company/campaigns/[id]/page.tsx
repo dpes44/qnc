@@ -10,5 +10,5 @@ export default async function CompanyCampaignPage({ params }: PageProps<"/app/co
   if (!z.uuid().safeParse(id).success) notFound();
   const [campaign, theatres] = await Promise.all([getCampaign(id, user), listTheatres()]);
   if (!campaign) notFound();
-  return <CampaignDetail campaign={campaign} theatres={theatres} />;
+  return <CampaignDetail campaign={campaign} theatres={theatres} backHref="/app/company" />;
 }
