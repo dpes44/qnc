@@ -1,5 +1,6 @@
 import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { attachDatabasePool } from "@vercel/functions";
 import type { Pool } from "pg";
 import { createPool } from "./client";
 import * as schema from "./schema";
@@ -13,6 +14,10 @@ let instance: Db | null = null;
 function getDb(): Db {
   if (!instance) {
     const pool = globalForDb.pgPool ?? createPool();
+    // On Vercel, keeps the function alive just long enough to close idle
+    // connections before it's suspended, so they don't pile up on the
+    // database (Aiven's free plan only allows a handful).
+    attachDatabasePool(pool);
     if (process.env.NODE_ENV !== "production") globalForDb.pgPool = pool;
     instance = drizzle(pool, { schema });
   }

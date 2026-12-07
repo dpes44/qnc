@@ -30,7 +30,10 @@ export function poolConfig(): PoolConfig {
     ssl,
     // Serverless functions each hold a few connections; free plans have low limits.
     max: Number(process.env.DATABASE_POOL_MAX ?? 3),
-    idleTimeoutMillis: 10_000,
+    // Release idle connections quickly and fail fast instead of hanging when
+    // the database is out of connection slots.
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
   };
 }
 
