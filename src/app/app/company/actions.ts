@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireUser, type CurrentUser } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 import type { ActionState } from "@/lib/action-state";
-import { daysBetween, formatDate, isIsoDate } from "@/lib/dates";
+import { findOverlap, type DateSpan } from "@/lib/booking-overlap";
+import { daysBetween, formatDate, formatRange, isIsoDate } from "@/lib/dates";
 import { sendEmail } from "@/lib/email";
 
 const BookingInput = z
@@ -21,6 +22,31 @@ const BookingInput = z
   .refine((b) => daysBetween(b.startDate, b.endDate) <= 366, "A booking can be at most one year long.");
 
 type BookingInput = z.infer<typeof BookingInput>;
+
+/** A theatre can't have two date ranges in one campaign that share a day. */
+async function overlapError(spans: DateSpan[]): Promise<string | null> {
+  const hit = findOverlap(spans);
+  if (!hit) return null;
+  const [theatre] = await db
+    .select({ name: schema.organizations.name })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, hit[0].theatreId));
+  return `${theatre?.name ?? "This theatre"} is already booked ${formatRange(hit[0].startDate, hit[0].endDate)} in this campaign. Pick dates that don't overlap.`;
+}
+
+/** The date ranges already in a campaign, optionally for one theatre only. */
+function campaignSpans(campaignId: string, theatreId?: string, exceptBookingId?: string) {
+  return db
+    .select({ theatreId: schema.bookings.theatreId, startDate: schema.bookings.startDate, endDate: schema.bookings.endDate })
+    .from(schema.bookings)
+    .where(
+      and(
+        eq(schema.bookings.campaignId, campaignId),
+        theatreId ? eq(schema.bookings.theatreId, theatreId) : undefined,
+        exceptBookingId ? ne(schema.bookings.id, exceptBookingId) : undefined,
+      ),
+    );
+}
 
 async function checkTheatres(list: BookingInput[]) {
   const ids = [...new Set(list.map((b) => b.theatreId))];
@@ -59,6 +85,8 @@ export async function createCampaign(input: z.input<typeof CreateCampaignSchema>
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
   if (!(await checkTheatres(d.bookings))) return { error: "One of the theatres is no longer available." };
+  const overlap = await overlapError(d.bookings);
+  if (overlap) return { error: overlap };
 
   const campaign = await db.transaction(async (tx) => {
     const [c] = await tx
@@ -90,6 +118,8 @@ export async function addBookings(input: z.input<typeof AddBookingsSchema>): Pro
   const campaign = await loadManageableCampaign(user, parsed.data.campaignId);
   if (!campaign) return { error: "Campaign not found." };
   if (!(await checkTheatres(parsed.data.bookings))) return { error: "One of the theatres is no longer available." };
+  const overlap = await overlapError([...(await campaignSpans(campaign.id)), ...parsed.data.bookings]);
+  if (overlap) return { error: overlap };
 
   await db.insert(schema.bookings).values(parsed.data.bookings.map((b) => ({ ...b, campaignId: campaign.id })));
   await logActivity({
@@ -131,6 +161,79 @@ export async function deleteBooking(bookingId: string): Promise<ActionState> {
     entityId: campaign.id,
     details: { name: campaign.name, theatreId: b.theatreId, startDate: b.startDate, endDate: b.endDate },
   });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const UpdateBookingSchema = z
+  .object({
+    bookingId: z.uuid(),
+    startDate: z.string().refine(isIsoDate, "Pick a start date."),
+    endDate: z.string().refine(isIsoDate, "Pick an end date."),
+  })
+  .refine((b) => b.endDate >= b.startDate, "The end date is before the start date.")
+  .refine((b) => daysBetween(b.startDate, b.endDate) <= 366, "A booking can be at most one year long.");
+
+/**
+ * Changes the dates a theatre runs the ad. Days that already have a proof video
+ * must stay inside the new dates.
+ */
+export async function updateBookingDates(input: z.input<typeof UpdateBookingSchema>): Promise<ActionState> {
+  const user = await requireUser("company", "admin");
+  const parsed = UpdateBookingSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { bookingId, startDate, endDate } = parsed.data;
+
+  const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, bookingId)).limit(1);
+  if (!b) return { error: "Booking not found." };
+  const campaign = await loadManageableCampaign(user, b.campaignId);
+  if (!campaign) return { error: "Booking not found." };
+  if (b.startDate === startDate && b.endDate === endDate) return { ok: true };
+  const overlap = await overlapError([
+    ...(await campaignSpans(b.campaignId, b.theatreId, b.id)),
+    { theatreId: b.theatreId, startDate, endDate },
+  ]);
+  if (overlap) return { error: overlap };
+
+  const outside = await db
+    .select({ date: schema.proofs.date })
+    .from(schema.proofs)
+    .where(
+      and(
+        eq(schema.proofs.bookingId, b.id),
+        or(lt(schema.proofs.date, startDate), gt(schema.proofs.date, endDate)),
+      ),
+    )
+    .orderBy(schema.proofs.date);
+  if (outside.length) {
+    const dates = outside.map((p) => formatDate(p.date)).join(", ");
+    return { error: `The theatre already uploaded videos for ${dates}. Keep those dates inside the new range.` };
+  }
+
+  await db.update(schema.bookings).set({ startDate, endDate }).where(eq(schema.bookings.id, b.id));
+  await logActivity({
+    userId: user.id,
+    action: "booking.edit",
+    entityType: "campaign",
+    entityId: campaign.id,
+    details: {
+      name: campaign.name,
+      theatreId: b.theatreId,
+      from: `${b.startDate} to ${b.endDate}`,
+      to: `${startDate} to ${endDate}`,
+    },
+  });
+
+  const recipients = await db
+    .select({ email: schema.users.email })
+    .from(schema.users)
+    .where(and(eq(schema.users.organizationId, b.theatreId), eq(schema.users.active, true)));
+  await sendEmail(
+    recipients.map((r) => r.email),
+    `Dates changed: ${campaign.name}`,
+    `The dates for "${campaign.name}" at your theatre changed from ${formatDate(b.startDate)} – ${formatDate(b.endDate)} to ${formatDate(startDate)} – ${formatDate(endDate)}.\n\nSign in to see the updated calendar.`,
+  );
+
   revalidatePath("/", "layout");
   return { ok: true };
 }

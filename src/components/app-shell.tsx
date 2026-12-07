@@ -31,7 +31,8 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         <AppSidebar {...slots} />
       </Suspense>
       <div className="flex flex-1 flex-col md:pl-64">
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+        {/* Pages are capped at 6xl; a page marked data-wide gets the full width. */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 has-[[data-wide]]:max-w-none md:px-8 md:py-8">{children}</main>
       </div>
     </>
   );

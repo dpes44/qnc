@@ -147,3 +147,33 @@ export async function completeProofUpload(input: z.input<typeof CompleteSchema>)
   revalidatePath("/", "layout");
   return {};
 }
+
+/** Deletes a proof video the company hasn't accepted yet, so the day is open again. */
+export async function deleteProof(proofId: string): Promise<{ error?: string }> {
+  const user = await requireOrgUser("theatre");
+  if (!z.uuid().safeParse(proofId).success) return { error: "Proof not found." };
+
+  const [row] = await db
+    .select({ proof: schema.proofs, theatreId: schema.bookings.theatreId, campaignName: schema.campaigns.name })
+    .from(schema.proofs)
+    .innerJoin(schema.bookings, eq(schema.bookings.id, schema.proofs.bookingId))
+    .innerJoin(schema.campaigns, eq(schema.campaigns.id, schema.bookings.campaignId))
+    .where(eq(schema.proofs.id, proofId))
+    .limit(1);
+  if (!row || row.theatreId !== user.organizationId) return { error: "Proof not found." };
+  if (row.proof.status === "accepted") return { error: "This video has been accepted, so it can't be deleted." };
+
+  await db.delete(schema.proofs).where(eq(schema.proofs.id, proofId));
+  await deleteObjects([row.proof.videoKey, row.proof.thumbnailKey]).catch((err) =>
+    console.error("could not delete proof files", err),
+  );
+  await logActivity({
+    userId: user.id,
+    action: "proof.delete",
+    entityType: "booking",
+    entityId: row.proof.bookingId,
+    details: { campaign: row.campaignName, date: row.proof.date },
+  });
+  revalidatePath("/", "layout");
+  return {};
+}

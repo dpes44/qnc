@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { DayInfo } from "@/lib/proof-status";
+import { cn } from "@/lib/utils";
 import { BookingCalendar } from "./booking-calendar";
 import { ProofDialog } from "./proof-dialog";
 import { UploadDialog } from "./upload-dialog";
@@ -56,11 +57,13 @@ export function UploadTodayButton({
   bookingId,
   day,
   subtitle,
+  className,
   children,
 }: {
   bookingId: string;
   day: DayInfo;
   subtitle: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -69,7 +72,10 @@ export function UploadTodayButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-4 text-base font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
+        className={cn(
+          "flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-4 text-base font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90",
+          className,
+        )}
       >
         {children}
       </button>

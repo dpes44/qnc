@@ -103,14 +103,16 @@ export async function getCampaign(campaignId: string, viewer: CurrentUser) {
   };
 }
 
-/** Bookings for one theatre, newest first, with progress. */
+/** Bookings for one theatre, newest first, with each day's proof status. */
 export async function listTheatreBookings(theatreId: string) {
   const rows = await db
     .select({
       id: bookings.id,
       startDate: bookings.startDate,
       endDate: bookings.endDate,
+      campaignId: campaigns.id,
       campaignName: campaigns.name,
+      companyId: companies.id,
       companyName: companies.name,
     })
     .from(bookings)
@@ -124,29 +126,8 @@ export async function listTheatreBookings(theatreId: string) {
   return rows.map((b) => {
     const days = buildDays(b.startDate, b.endDate, proofRows.filter((p) => p.bookingId === b.id), today);
     const todayInfo = days.find((d) => d.date === today);
-    return { ...b, summary: summarize(days), todayStatus: todayInfo?.status ?? null };
+    return { ...b, days, summary: summarize(days), todayStatus: todayInfo?.status ?? null };
   });
-}
-
-export async function getTheatreBooking(bookingId: string, theatreId: string) {
-  const [b] = await db
-    .select({
-      id: bookings.id,
-      startDate: bookings.startDate,
-      endDate: bookings.endDate,
-      campaignName: campaigns.name,
-      campaignNotes: campaigns.notes,
-      companyName: companies.name,
-    })
-    .from(bookings)
-    .innerJoin(campaigns, eq(campaigns.id, bookings.campaignId))
-    .innerJoin(companies, eq(companies.id, campaigns.companyId))
-    .where(and(eq(bookings.id, bookingId), eq(bookings.theatreId, theatreId)))
-    .limit(1);
-  if (!b) return null;
-  const today = await renderToday();
-  const days = buildDays(b.startDate, b.endDate, await proofsFor([b.id]), today);
-  return { ...b, today, days, summary: summarize(days) };
 }
 
 /**

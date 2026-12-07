@@ -34,12 +34,6 @@ const NAV: Record<Role, NavItem[]> = {
   theatre: [{ href: "/app/theatre", label: "My campaigns", icon: Film }],
 };
 
-const ROLE_LABEL: Record<Role, string> = {
-  admin: "Super admin",
-  company: "Product company",
-  theatre: "Theatre",
-};
-
 type Props = { role: Role; user: ReactNode; signOut: ReactNode };
 
 export function AppSidebar(props: Props) {
@@ -59,12 +53,8 @@ export function SidebarView({ role, user, signOut, pathname = "" }: Props & { pa
 
   const content = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 px-5 py-5">
-        <Image src="/brand/qcn-mark-light.png" alt="QCN" width={83} height={30} className="h-[30px] w-auto" priority />
-        <div className="border-l border-sidebar-border pl-3 leading-tight">
-          <div className="font-display text-base tracking-wide text-white uppercase">Ad Proofs</div>
-          <div className="text-xs text-sidebar-foreground/70">{ROLE_LABEL[role]}</div>
-        </div>
+      <div className="px-5 py-5">
+        <Image src="/brand/qcn-mark-light.png" alt="QCN" width={99} height={36} className="h-9 w-auto" priority />
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-2">
@@ -111,7 +101,6 @@ export function SidebarView({ role, user, signOut, pathname = "" }: Props & { pa
           <Menu className="size-5" />
         </button>
         <Image src="/brand/qcn-mark-light.png" alt="QCN" width={66} height={24} className="h-6 w-auto" />
-        <span className="font-display tracking-wide uppercase">Ad Proofs</span>
       </header>
 
       {open && (

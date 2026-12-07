@@ -1,0 +1,20 @@
+[Unit]
+Description=Qube Cinema Nepal website and app (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=qcn
+Group=qcn
+WorkingDirectory=/srv/qcn/current
+EnvironmentFile=/etc/qcn/qcn.env
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

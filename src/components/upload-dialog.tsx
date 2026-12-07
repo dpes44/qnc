@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { Camera, FileVideo, Loader2, RotateCcw, Square, Upload } from "lucide-react";
+import { Camera, FileVideo, Loader2, RotateCcw, Square, Trash2, Upload } from "lucide-react";
 import type { DayInfo } from "@/lib/proof-status";
-import { completeProofUpload, startProofUpload } from "@/app/app/theatre/actions";
+import { completeProofUpload, deleteProof, startProofUpload } from "@/app/app/theatre/actions";
 import { compressVideo, shouldCompress, MAX_SECONDS as MAX_KEPT_SECONDS, type CompressJob } from "@/lib/compress-video";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ProofMeta, ProofVideo } from "./proof-dialog";
@@ -86,6 +87,7 @@ export function UploadDialog({
   const [seconds, setSeconds] = useState(0);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, startDelete] = useTransition();
 
   const liveRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -281,6 +283,18 @@ export function UploadDialog({
     }
   }
 
+  function removeProof() {
+    if (!day?.proofId) return;
+    setError(null);
+    startDelete(async () => {
+      const res = await deleteProof(day.proofId!);
+      if (res.error) return setError(res.error);
+      toast.success(`Video deleted for ${format(parseISO(day.date), "d MMM")}`);
+      reset();
+      onClose();
+    });
+  }
+
   const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 
   return (
@@ -311,9 +325,23 @@ export function UploadDialog({
                   </p>
                 )}
                 {day.status !== "accepted" && (
-                  <Button variant={day.status === "flagged" ? "default" : "outline"} onClick={() => setReplacing(true)}>
-                    <RotateCcw /> Upload a new video
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={day.status === "flagged" ? "default" : "outline"}
+                      onClick={() => setReplacing(true)}
+                      disabled={deleting}
+                    >
+                      <RotateCcw /> Upload a new video
+                    </Button>
+                    <ConfirmButton
+                      render={<Button variant="outline" className="text-destructive" disabled={deleting} />}
+                      title={`Delete the video for ${format(parseISO(day.date), "d MMM")}?`}
+                      confirmLabel="Delete video"
+                      onConfirm={removeProof}
+                    >
+                      <Trash2 /> {deleting ? "Deleting…" : "Delete video"}
+                    </ConfirmButton>
+                  </div>
                 )}
               </div>
             )}

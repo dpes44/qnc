@@ -103,9 +103,12 @@ export default function HomePage() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <a href="#contact" className="inline-flex rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue">
+            <a href="#contact" className="hidden rounded-full px-4 py-2 text-sm font-medium text-brand-blue hover:bg-secondary sm:inline-flex">
               Advertise with us
             </a>
+            <Link href="/app" className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue">
+              Partner login
+            </Link>
           </div>
         </div>
       </header>
@@ -259,6 +262,9 @@ export default function HomePage() {
                 Every partner theatre records a short proof video of your ad on screen and uploads it to the QCN partner portal.
                 Advertisers sign in to watch each day’s proof, theatre by theatre, and flag anything that needs a fix.
               </p>
+              <Link href="/app" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-brand-navy hover:bg-brand-sky">
+                Partner login <ArrowRight className="size-4" />
+              </Link>
             </div>
             <ul className="grid gap-3">
               {[

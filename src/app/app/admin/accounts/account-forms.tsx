@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { KeyRound, Plus, UserPlus } from "lucide-react";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -182,17 +183,23 @@ export function UserToggle({ userId, active }: { userId: string; active: boolean
 
 export function OrgToggle({ organizationId, active, name }: { organizationId: string; active: boolean; name: string }) {
   const [pending, startTransition] = useTransition();
+  const toggle = () => startTransition(() => setOrganizationActive(organizationId, !active));
+  if (!active) {
+    return (
+      <Button variant="outline" size="sm" disabled={pending} onClick={toggle}>
+        Turn account back on
+      </Button>
+    );
+  }
   return (
-    <Button
-      variant={active ? "ghost" : "outline"}
-      size="sm"
-      disabled={pending}
-      onClick={() => {
-        if (active && !confirm(`Turn off ${name}? All its logins will be signed out and blocked.`)) return;
-        startTransition(() => setOrganizationActive(organizationId, !active));
-      }}
+    <ConfirmButton
+      render={<Button variant="ghost" size="sm" disabled={pending} />}
+      title={`Turn off ${name}?`}
+      description="All its logins will be signed out and blocked."
+      confirmLabel="Turn off"
+      onConfirm={toggle}
     >
-      {active ? "Turn off account" : "Turn account back on"}
-    </Button>
+      Turn off account
+    </ConfirmButton>
   );
 }

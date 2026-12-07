@@ -15,10 +15,13 @@ const toIso = (d?: Date) => (d ? format(d, "yyyy-MM-dd") : undefined);
 export function DateRangePicker({
   value,
   onChange,
+  blocked,
   className,
 }: {
   value: IsoRange;
   onChange: (v: IsoRange) => void;
+  /** Ranges that can't be picked (already booked); a range can't stretch across them either. */
+  blocked?: { startDate: string; endDate: string }[];
   className?: string;
 }) {
   const selected: DateRange | undefined = value.from ? { from: toDate(value.from), to: toDate(value.to) } : undefined;
@@ -47,6 +50,8 @@ export function DateRangePicker({
           numberOfMonths={2}
           selected={selected}
           defaultMonth={selected?.from}
+          disabled={blocked?.map((b) => ({ from: parseISO(b.startDate), to: parseISO(b.endDate) }))}
+          excludeDisabled
           onSelect={(r) => onChange({ from: toIso(r?.from), to: toIso(r?.to) })}
         />
       </PopoverContent>

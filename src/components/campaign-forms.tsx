@@ -2,13 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
-import { addBookings, createCampaign, deleteBooking } from "@/app/app/company/actions";
+import { CalendarRange, Plus, Trash2 } from "lucide-react";
+import { addBookings, createCampaign, deleteBooking, updateBookingDates } from "@/app/app/company/actions";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { DateSpan } from "@/lib/booking-overlap";
 import { BookingRowsEditor, newRow, rowsToBookings, type BookingRow, type Theatre } from "./booking-rows-editor";
+import { ConfirmButton } from "./confirm-button";
+import { DateRangePicker, type IsoRange } from "./date-range-picker";
 
 export function NewCampaignForm({ theatres }: { theatres: Theatre[] }) {
   const [name, setName] = useState("");
@@ -21,7 +25,7 @@ export function NewCampaignForm({ theatres }: { theatres: Theatre[] }) {
     e.preventDefault();
     setError(null);
     if (!name.trim()) return setError("Give the campaign a name.");
-    const res = rowsToBookings(rows);
+    const res = rowsToBookings(rows, theatres);
     if ("error" in res) return setError(res.error!);
     startTransition(async () => {
       // On success the action redirects to the new campaign.
@@ -62,7 +66,17 @@ export function NewCampaignForm({ theatres }: { theatres: Theatre[] }) {
   );
 }
 
-export function AddBookingsForm({ campaignId, theatres }: { campaignId: string; theatres: Theatre[] }) {
+export function AddBookingsForm({
+  campaignId,
+  theatres,
+  taken,
+  onDone,
+}: {
+  campaignId: string;
+  theatres: Theatre[];
+  taken?: DateSpan[];
+  onDone?: () => void;
+}) {
   const [rows, setRows] = useState<BookingRow[]>(() => [newRow()]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -70,19 +84,20 @@ export function AddBookingsForm({ campaignId, theatres }: { campaignId: string; 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = rowsToBookings(rows);
+    const res = rowsToBookings(rows, theatres, taken);
     if ("error" in res) return setError(res.error!);
     startTransition(async () => {
       const out = await addBookings({ campaignId, bookings: [...res.bookings] });
       if (out?.error) return setError(out.error);
       toast.success("Theatres added");
       setRows([newRow()]);
+      onDone?.();
     });
   }
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <BookingRowsEditor theatres={theatres} rows={rows} onChange={setRows} />
+      <BookingRowsEditor theatres={theatres} rows={rows} onChange={setRows} taken={taken} />
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div>
         <Button type="submit" disabled={pending || !theatres.length}>
@@ -93,23 +108,122 @@ export function AddBookingsForm({ campaignId, theatres }: { campaignId: string; 
   );
 }
 
+/** "Add theatres" button that opens the add form in a popup. */
+export function AddTheatresDialog({
+  campaignId,
+  theatres,
+  taken,
+}: {
+  campaignId: string;
+  theatres: Theatre[];
+  taken: DateSpan[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
+      <DialogTrigger render={<Button />}>
+        <Plus /> Add theatres
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Add theatres</DialogTitle>
+        </DialogHeader>
+        <AddBookingsForm campaignId={campaignId} theatres={theatres} taken={taken} onDone={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** "Edit dates" button: change the dates one theatre runs the ad. */
+export function EditBookingDates({
+  bookingId,
+  theatreName,
+  startDate,
+  endDate,
+  blocked,
+}: {
+  bookingId: string;
+  theatreName: string;
+  startDate: string;
+  endDate: string;
+  /** The theatre's other ranges in this campaign. */
+  blocked: { startDate: string; endDate: string }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [range, setRange] = useState<IsoRange>({ from: startDate, to: endDate });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function save() {
+    if (!range.from || !range.to) return setError("Pick a start and an end date.");
+    setError(null);
+    startTransition(async () => {
+      const res = await updateBookingDates({ bookingId, startDate: range.from!, endDate: range.to! });
+      if (res?.error) return setError(res.error);
+      toast.success(`Dates updated for ${theatreName}`);
+      setOpen(false);
+    });
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          setRange({ from: startDate, to: endDate });
+          setError(null);
+        }
+      }}
+    >
+      <DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Edit dates" title="Edit dates" />}>
+        <CalendarRange />
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Edit dates</DialogTitle>
+          <DialogDescription>{theatreName}</DialogDescription>
+        </DialogHeader>
+        <DateRangePicker value={range} onChange={setRange} blocked={blocked} />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            Cancel
+          </Button>
+          <Button onClick={save} disabled={pending}>
+            {pending ? "Saving…" : "Save dates"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function RemoveBookingButton({ bookingId, theatreName }: { bookingId: string; theatreName: string }) {
   const [pending, startTransition] = useTransition();
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm(`Remove ${theatreName} from this campaign?`)) return;
+    <ConfirmButton
+      render={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Remove"
+          title="Remove"
+          className="text-destructive"
+          disabled={pending}
+        />
+      }
+      title={`Remove ${theatreName} from this campaign?`}
+      confirmLabel="Remove"
+      onConfirm={() =>
         startTransition(async () => {
           const res = await deleteBooking(bookingId);
           if (res?.error) toast.error(res.error);
           else toast.success(`${theatreName} removed`);
-        });
-      }}
+        })
+      }
     >
-      <Trash2 /> Remove
-    </Button>
+      <Trash2 />
+    </ConfirmButton>
   );
 }

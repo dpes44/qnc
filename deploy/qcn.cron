@@ -1,0 +1,2 @@
+# 12:15 UTC = 6:00 pm in Nepal. The server clock is set to UTC by setup-server.sh.
+15 12 * * * qcn /usr/local/bin/qcn-daily
