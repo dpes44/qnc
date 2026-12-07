@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // pg uses Node APIs that should not be bundled.
+  serverExternalPackages: ["pg"],
   turbopack: {
     rules: {
       "*.css": {

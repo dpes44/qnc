@@ -1,0 +1,35 @@
+A browser app for different roles
+heres how it works currently. i am the middle man between product companies and theatres
+i talk to product companies that i will advertise their products in theatres and i take ad materials from them and take it to 
+theatre and theare displays it in various places like walls, vending machines and most importantly on main movie screen 
+now theatre records half a minute video using a mobile phone as a proof that they have advertised as agreed upon and they send me
+that footage on whatsapp and i forward that footage via whatsapp to product company. 
+lot of this happen via whatsapp and i want a browser app to simplify this
+
+heres what should happen
+i am super admin and i create theatre and product company logins and give it to them personally
+i pretty much do that but it would be nice to keep track of everything that goes on
+
+now product company logs in and they can create a new campaign in which they can add theateres'. 
+lets say the product company is a famous energy drink in nepal Xtreme
+Xtreme logs in and creates new campaign 
+creating campaign means adding new cinema halls to that campaing. cinema (theatres) should be listed as they are also the account 
+that i created
+for each cinema they set a timeperiod to show that add so we basically just show the calendar of and theatere pick time period from 
+there
+when theatre logs in they only see the products that added them in their campaing with calendar for which they have to show the ad
+for each date, they click and upload the footage there
+
+this is basically what should happen
+
+what i need you to do is look at this plan and refine it and get back to me with technologies we will be using
+
+the amount of users can be in few hundreds including theatre and product companies so we need reliable deployment
+
+
+answered questions:
+1: can go stragiht to the app
+2: no
+3: no, they are not uploading ad files. they are just uplaoding proof that
+they have run the ad on the screen and they do it so by taking 30 sec footage from their mobile phone and they upload it  
+4: english
