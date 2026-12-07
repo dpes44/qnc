@@ -3,18 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { Camera, FileVideo, RotateCcw, Square, Upload } from "lucide-react";
+import { Camera, FileVideo, Loader2, RotateCcw, Square, Upload } from "lucide-react";
 import type { DayInfo } from "@/lib/proof-status";
 import { completeProofUpload, startProofUpload } from "@/app/theatre/actions";
+import { compressVideo, shouldCompress, MAX_SECONDS as MAX_KEPT_SECONDS, type CompressJob } from "@/lib/compress-video";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ProofMeta, ProofVideo } from "./proof-dialog";
 
 const MAX_SECONDS = 30;
-const VIDEO_BITRATE = 1_500_000; // ~5–6 MB for 30 s
+const VIDEO_BITRATE = 1_000_000; // ~4 MB for 30 s
+/** Same limit as the server. Only reached when the phone can't shrink a video. */
+const MAX_UPLOAD_BYTES = 150 * 1024 * 1024;
 const RECORDER_TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-type Step = "start" | "recording" | "preview" | "uploading";
+type Step = "start" | "recording" | "compressing" | "preview" | "uploading";
 
 function guessType(file: File) {
   if (file.type) return file.type;
@@ -79,7 +82,7 @@ export function UploadDialog({
 }) {
   const [step, setStep] = useState<Step>("start");
   const [replacing, setReplacing] = useState(false);
-  const [clip, setClip] = useState<{ blob: Blob; type: string; url: string } | null>(null);
+  const [clip, setClip] = useState<{ blob: Blob; type: string; url: string; originalSize: number } | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,7 @@ export function UploadDialog({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const compressRef = useRef<CompressJob | null>(null);
 
   const hasProof = !!day?.proofId;
   const showExisting = hasProof && !replacing && step === "start";
@@ -100,7 +104,13 @@ export function UploadDialog({
     streamRef.current = null;
   }
 
+  function cancelCompression() {
+    compressRef.current?.cancel();
+    compressRef.current = null;
+  }
+
   function reset() {
+    cancelCompression();
     stopCamera();
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
     recorderRef.current = null;
@@ -116,6 +126,7 @@ export function UploadDialog({
   }
 
   function retake() {
+    cancelCompression();
     setClip((c) => {
       if (c) URL.revokeObjectURL(c.url);
       return null;
@@ -125,11 +136,42 @@ export function UploadDialog({
     setError(null);
   }
 
-  useEffect(() => () => stopCamera(), []);
+  useEffect(
+    () => () => {
+      stopCamera();
+      compressRef.current?.cancel();
+    },
+    [],
+  );
 
-  function acceptClip(blob: Blob, type: string) {
-    setClip({ blob, type, url: URL.createObjectURL(blob) });
+  function showClip(blob: Blob, type: string, originalSize: number) {
+    setClip({ blob, type, url: URL.createObjectURL(blob), originalSize });
     setStep("preview");
+  }
+
+  /** Shrinks the video on the phone, then shows the preview of what will be uploaded. */
+  async function acceptClip(blob: Blob, type: string) {
+    if (!shouldCompress(blob, type)) return showClip(blob, type, blob.size);
+
+    setStep("compressing");
+    setProgress(0);
+    const job = compressVideo(blob, setProgress);
+    compressRef.current = job;
+    const result = await job.promise;
+    if (compressRef.current !== job) return; // cancelled (closed or retaken)
+    compressRef.current = null;
+
+    // Keep the original if the phone couldn't shrink it, or if it was already smaller.
+    if (result && (result.blob.size < blob.size || type !== "video/mp4")) {
+      return showClip(result.blob, result.type, blob.size);
+    }
+    if (blob.size > MAX_UPLOAD_BYTES) {
+      setStep("start");
+      setReplacing(true);
+      setError("This video is too large and this phone couldn't shrink it. Use “Record video” instead, or pick a shorter clip.");
+      return;
+    }
+    showClip(blob, type, blob.size);
   }
 
   async function startRecording() {
@@ -140,18 +182,17 @@ export function UploadDialog({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30, max: 30 },
+        },
         audio: true,
       });
       streamRef.current = stream;
+      // The preview <video> attaches the stream itself when it mounts (see attachPreview).
       setStep("recording");
-      // Wait for the <video> element to mount before attaching the stream.
-      requestAnimationFrame(() => {
-        if (liveRef.current) {
-          liveRef.current.srcObject = stream;
-          liveRef.current.play().catch(() => {});
-        }
-      });
 
       const mimeType = RECORDER_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
       const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: VIDEO_BITRATE });
@@ -160,7 +201,7 @@ export function UploadDialog({
       recorder.onstop = () => {
         stopCamera();
         const type = (recorder.mimeType || mimeType || "video/webm").split(";")[0];
-        if (chunks.length) acceptClip(new Blob(chunks, { type }), type);
+        if (chunks.length) void acceptClip(new Blob(chunks, { type }), type);
       };
       recorderRef.current = recorder;
       recorder.start(1000);
@@ -179,6 +220,16 @@ export function UploadDialog({
     }
   }
 
+  /** Callback ref: connects the camera to the preview as soon as the element exists. */
+  function attachPreview(el: HTMLVideoElement | null) {
+    liveRef.current = el;
+    const stream = streamRef.current;
+    if (el && stream && el.srcObject !== stream) {
+      el.srcObject = stream;
+      el.play().catch(() => {});
+    }
+  }
+
   function stopRecording() {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }
@@ -188,7 +239,7 @@ export function UploadDialog({
     e.target.value = "";
     if (!file) return;
     setError(null);
-    acceptClip(file, guessType(file));
+    void acceptClip(file, guessType(file));
   }
 
   async function upload() {
@@ -230,7 +281,7 @@ export function UploadDialog({
     }
   }
 
-  const sizeMb = clip ? (clip.blob.size / 1024 / 1024).toFixed(1) : null;
+  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 
   return (
     <Dialog
@@ -273,6 +324,10 @@ export function UploadDialog({
                   Record about {MAX_SECONDS} seconds showing the ad playing on the screen. Recording stops by itself at{" "}
                   {MAX_SECONDS} seconds.
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  Videos are shrunk on your phone before uploading (sound removed, first {MAX_KEPT_SECONDS} seconds kept), so
+                  they upload quickly even on mobile data.
+                </p>
                 <Button size="lg" className="h-12" onClick={startRecording}>
                   <Camera /> Record video
                 </Button>
@@ -286,7 +341,7 @@ export function UploadDialog({
             {step === "recording" && (
               <div className="grid gap-3">
                 <div className="relative overflow-hidden rounded-lg bg-black">
-                  <video ref={liveRef} muted playsInline className="aspect-video w-full object-cover" />
+                  <video ref={attachPreview} autoPlay muted playsInline className="aspect-video w-full object-cover" />
                   <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
                     <span className="size-2 animate-pulse rounded-full bg-red-500" />
                     {seconds}s / {MAX_SECONDS}s
@@ -298,10 +353,35 @@ export function UploadDialog({
               </div>
             )}
 
+            {step === "compressing" && (
+              <div className="grid gap-3 py-4">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Loader2 className="size-4 animate-spin text-primary" /> Making the video smaller…
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full bg-primary transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {Math.round(progress * 100)}% · Usually a few seconds. Keep this page open.
+                </p>
+                <Button variant="ghost" onClick={retake}>
+                  Cancel
+                </Button>
+              </div>
+            )}
+
             {(step === "preview" || step === "uploading") && clip && (
               <div className="grid gap-3">
                 <video src={clip.url} controls playsInline className="aspect-video w-full rounded-lg bg-black" />
-                <p className="text-xs text-muted-foreground">{sizeMb} MB</p>
+                <p className="text-xs text-muted-foreground">
+                  {clip.originalSize > clip.blob.size ? (
+                    <>
+                      Shrunk from {mb(clip.originalSize)} MB to <span className="font-medium text-foreground">{mb(clip.blob.size)} MB</span>
+                    </>
+                  ) : (
+                    <>{mb(clip.blob.size)} MB</>
+                  )}
+                </p>
                 {step === "uploading" ? (
                   <div className="grid gap-1.5">
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
