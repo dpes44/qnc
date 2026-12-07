@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Clapperboard,
   Film,
   History,
   LayoutDashboard,
@@ -22,16 +22,16 @@ type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean 
 
 const NAV: Record<Role, NavItem[]> = {
   admin: [
-    { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/admin/accounts", label: "Accounts", icon: Users },
-    { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
-    { href: "/admin/activity", label: "Activity", icon: History },
+    { href: "/app/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: "/app/admin/accounts", label: "Accounts", icon: Users },
+    { href: "/app/admin/campaigns", label: "Campaigns", icon: Megaphone },
+    { href: "/app/admin/activity", label: "Activity", icon: History },
   ],
   company: [
-    { href: "/company", label: "Campaigns", icon: Megaphone },
-    { href: "/company/campaigns/new", label: "New campaign", icon: PlusCircle },
+    { href: "/app/company", label: "Campaigns", icon: Megaphone },
+    { href: "/app/company/campaigns/new", label: "New campaign", icon: PlusCircle },
   ],
-  theatre: [{ href: "/theatre", label: "My campaigns", icon: Film }],
+  theatre: [{ href: "/app/theatre", label: "My campaigns", icon: Film }],
 };
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -60,11 +60,9 @@ export function SidebarView({ role, user, signOut, pathname = "" }: Props & { pa
   const content = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-5 py-5">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-black/20">
-          <Clapperboard className="size-5" />
-        </span>
-        <div className="leading-tight">
-          <div className="font-semibold text-white">QNC Ad Proofs</div>
+        <Image src="/brand/qcn-mark-light.png" alt="QCN" width={83} height={30} className="h-[30px] w-auto" priority />
+        <div className="border-l border-sidebar-border pl-3 leading-tight">
+          <div className="font-display text-base tracking-wide text-white uppercase">Ad Proofs</div>
           <div className="text-xs text-sidebar-foreground/70">{ROLE_LABEL[role]}</div>
         </div>
       </div>
@@ -112,10 +110,8 @@ export function SidebarView({ role, user, signOut, pathname = "" }: Props & { pa
         >
           <Menu className="size-5" />
         </button>
-        <span className="flex size-7 items-center justify-center rounded-md bg-sidebar-primary">
-          <Clapperboard className="size-4" />
-        </span>
-        <span className="font-semibold">QNC Ad Proofs</span>
+        <Image src="/brand/qcn-mark-light.png" alt="QCN" width={66} height={24} className="h-6 w-auto" />
+        <span className="font-display tracking-wide uppercase">Ad Proofs</span>
       </header>
 
       {open && (

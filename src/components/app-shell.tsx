@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import type { Role } from "@/db/schema";
 import { getUserBadge } from "@/lib/auth";
-import { logout } from "@/app/actions";
+import { logout } from "@/app/app/actions";
 import { AppSidebar, SidebarView } from "./app-sidebar";
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {

@@ -1,6 +1,15 @@
-# QNC Ad Proofs
+# Qube Cinema Nepal (QCN)
 
-A browser app for cinema advertising. It replaces sending proof videos over WhatsApp.
+The public website for Qube Cinema Nepal's Digital Theater Advertising, plus **QCN Ad Proofs**, the partner app that replaces sending proof videos over WhatsApp.
+
+| URL | What |
+|---|---|
+| `/` | Public website: network, ad spaces, audience figures, how to book, contact. Content lives in `src/components/site/data.ts`; logo and photos in `public/brand/`. |
+| `/app` | Partner app. Sends you to `/app/login` or your role's home (`/app/admin`, `/app/company`, `/app/theatre`). |
+
+Old app links (`/login`, `/admin/...`, `/company/...`, `/theatre/...`) redirect to their `/app/...` versions.
+
+The app has three roles:
 
 - **Super admin** creates logins for product companies and theatres, can see everything, and sees an activity log.
 - **Product company** creates a campaign, picks theatres and a date range for each one, then watches the proof videos and accepts or flags each one.
@@ -71,11 +80,12 @@ Camera recording needs HTTPS or `localhost`. To test on a phone against your lap
 
 ## Code map
 ```
+src/app/page.tsx            public website (sections); src/components/site/* charts, network table, content
 src/db/schema.ts            tables: organizations, users, sessions, campaigns, bookings, proofs, audit_logs
 src/lib/auth.ts, session.ts login, sessions, role checks
 src/lib/data.ts             queries that check who can see what
 src/lib/storage.ts          S3 client (presigned upload and download)
-src/app/admin|company|theatre/actions.ts   server actions; each one checks the user's role again
+src/app/app/admin|company|theatre/actions.ts   server actions; each one checks the user's role again
 src/components/upload-dialog.tsx           in-browser recorder and direct upload
 src/app/api/proofs/[id]/*   checks access, then redirects to a short-lived signed URL
 src/app/api/cron/daily      reminders and cleanup

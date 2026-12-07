@@ -5,7 +5,7 @@ import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { Check, Flag } from "lucide-react";
 import type { DayInfo } from "@/lib/proof-status";
-import { reviewProof } from "@/app/company/actions";
+import { reviewProof } from "@/app/app/company/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";

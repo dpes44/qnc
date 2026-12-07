@@ -10,6 +10,13 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-display: var(--font-display);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-grey: var(--brand-grey);
+  --color-brand-navy: var(--brand-navy);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +56,46 @@
 }
 
 :root {
-  --background: oklch(0.975 0.007 255);
-  --foreground: oklch(0.21 0.03 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.03 262);
-  --primary: oklch(0.54 0.2 260);
-  --primary-foreground: oklch(0.99 0.005 255);
-  --secondary: oklch(0.94 0.03 255);
-  --secondary-foreground: oklch(0.35 0.12 262);
-  --muted: oklch(0.955 0.012 255);
-  --muted-foreground: oklch(0.52 0.03 260);
-  --accent: oklch(0.94 0.03 255);
-  --accent-foreground: oklch(0.35 0.12 262);
+  /* Qube Cinema Nepal brand, sampled from the logo and proposal */
+  --brand-blue: #3f79c5;
+  --brand-sky: #6ecdf4;
+  --brand-orange: #f9a72b;
+  --brand-ink: #2b2d35;
+  --brand-grey: #e6e5e5;
+  --brand-navy: #14284a;
+
+  --background: #f3f3f4;
+  --foreground: #23252d;
+  --card: #ffffff;
+  --card-foreground: #23252d;
+  --popover: #ffffff;
+  --popover-foreground: #23252d;
+  --primary: #3f79c5;
+  --primary-foreground: #ffffff;
+  --secondary: #e4f2fa;
+  --secondary-foreground: #1f4f8a;
+  --muted: #ececee;
+  --muted-foreground: #63666f;
+  --accent: #e4f2fa;
+  --accent-foreground: #1f4f8a;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.016 255);
-  --input: oklch(0.89 0.02 255);
-  --ring: oklch(0.6 0.18 258);
-  --chart-1: oklch(0.62 0.19 258);
-  --chart-2: oklch(0.7 0.15 200);
-  --chart-3: oklch(0.65 0.17 160);
-  --chart-4: oklch(0.78 0.16 80);
-  --chart-5: oklch(0.6 0.2 300);
+  --border: #dedee2;
+  --input: #d4d5da;
+  --ring: #4f9fdc;
+  --chart-1: #2f6fc0;
+  --chart-2: #36a9dc;
+  --chart-3: #e8900c;
+  --chart-4: #8a63c4;
+  --chart-5: #2b2d35;
   --radius: 0.625rem;
-  --sidebar: oklch(0.25 0.065 264);
-  --sidebar-foreground: oklch(0.86 0.03 258);
-  --sidebar-primary: oklch(0.62 0.19 258);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.33 0.08 264);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.34 0.06 264);
-  --sidebar-ring: oklch(0.62 0.19 258);
+  --sidebar: #14284a;
+  --sidebar-foreground: #c6d3e6;
+  --sidebar-primary: #3f79c5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1f3863;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #263f69;
+  --sidebar-ring: #6ecdf4;
 }
 
 .dark {
@@ -127,4 +142,7 @@
   html {
     @apply font-sans;
   }
+}
+html {
+  scroll-behavior: smooth;
 }

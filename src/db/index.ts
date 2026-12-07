@@ -16,8 +16,9 @@ function getDb(): Db {
     const pool = globalForDb.pgPool ?? createPool();
     // On Vercel, keeps the function alive just long enough to close idle
     // connections before it's suspended, so they don't pile up on the
-    // database (Aiven's free plan only allows a handful).
-    attachDatabasePool(pool);
+    // database (Aiven's free plan only allows a handful). Off Vercel it does
+    // nothing except call Date.now(), which Next.js flags while prerendering.
+    if (process.env.VERCEL) attachDatabasePool(pool);
     if (process.env.NODE_ENV !== "production") globalForDb.pgPool = pool;
     instance = drizzle(pool, { schema });
   }

@@ -18,9 +18,9 @@ export type CurrentUser = {
 };
 
 export const HOME_FOR_ROLE: Record<Role, string> = {
-  admin: "/admin",
-  company: "/company",
-  theatre: "/theatre",
+  admin: "/app/admin",
+  company: "/app/company",
+  theatre: "/app/theatre",
 };
 
 /** The signed-in user, or null. Deduplicated per request. */
@@ -72,7 +72,7 @@ export async function getUserBadge(): Promise<{ label: string; email: string } |
 /** For pages and server actions: redirects unless signed in with one of `roles`. */
 export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/app/login");
   if (roles.length && !roles.includes(user.role)) redirect(HOME_FOR_ROLE[user.role]);
   return user;
 }
@@ -80,7 +80,7 @@ export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
 /** Like requireUser, but for company/theatre users also guarantees an organization id. */
 export async function requireOrgUser(role: "company" | "theatre") {
   const user = await requireUser(role);
-  if (!user.organizationId) redirect("/login");
+  if (!user.organizationId) redirect("/app/login");
   return user as CurrentUser & { organizationId: string };
 }
 

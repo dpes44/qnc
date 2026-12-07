@@ -5,7 +5,7 @@ import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { Camera, FileVideo, Loader2, RotateCcw, Square, Upload } from "lucide-react";
 import type { DayInfo } from "@/lib/proof-status";
-import { completeProofUpload, startProofUpload } from "@/app/theatre/actions";
+import { completeProofUpload, startProofUpload } from "@/app/app/theatre/actions";
 import { compressVideo, shouldCompress, MAX_SECONDS as MAX_KEPT_SECONDS, type CompressJob } from "@/lib/compress-video";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";

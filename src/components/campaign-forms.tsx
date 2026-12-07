@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
-import { addBookings, createCampaign, deleteBooking } from "@/app/company/actions";
+import { addBookings, createCampaign, deleteBooking } from "@/app/app/company/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
